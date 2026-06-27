@@ -19,7 +19,7 @@ export const EMOTION_COLORS = {
 // ── Dummy data (UI-only phase) ────────────────────────────────────────────────
 
 export const DUMMY_USER = {
-  name: 'Arjun',
+  name: 'Veer',
   examType: 'JEE Advanced',
   daysUntil: 48,
 };

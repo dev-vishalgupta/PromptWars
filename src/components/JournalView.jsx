@@ -6,6 +6,7 @@ import {
   DUMMY_JOURNAL_TEXT,
   EMOTION_COLORS,
 } from '../lib/constants.js';
+import { analyzeEntry } from '../lib/gemini.js';
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
@@ -54,9 +55,9 @@ function AnalysisCard({ analysis }) {
                 key={e.name}
                 className="px-3 py-1.5 rounded-full border text-xs font-medium capitalize"
                 style={{
-                  backgroundColor: `${EMOTION_COLORS[e.name]}18`,
-                  borderColor:     `${EMOTION_COLORS[e.name]}45`,
-                  color:            EMOTION_COLORS[e.name],
+                  backgroundColor: `${EMOTION_COLORS[e.name] || '#8B949E'}18`,
+                  borderColor:     `${EMOTION_COLORS[e.name] || '#8B949E'}45`,
+                  color:            EMOTION_COLORS[e.name] || '#E6EDF3',
                 }}
               >
                 {e.name} &middot; {e.intensity}/10
@@ -140,20 +141,43 @@ function AnalysisCard({ analysis }) {
 
 // ── Journal View (main export) ────────────────────────────────────────────────
 
-export default function JournalView() {
-  const [text, setText] = useState(DUMMY_JOURNAL_TEXT);
-  const [showAnalysis, setShowAnalysis] = useState(true);
-  const [loading, setLoading] = useState(false);
+export default function JournalView({ entries, addEntry, user }) {
+  const latestEntry = entries && entries.length > 0 ? entries[0] : null;
 
-  function handleAnalyze() {
+  const [text, setText] = useState(() => {
+    // If we have saved entries, default composer to blank so they can write a new one,
+    // otherwise seed it with the DUMMY_JOURNAL_TEXT for first-time visual exploration.
+    const isSeedOnly = entries?.length === 1 && entries[0].id === 'seed-entry-1';
+    return isSeedOnly ? DUMMY_JOURNAL_TEXT : '';
+  });
+
+  const [analysis, setAnalysis] = useState(() => {
+    return latestEntry ? latestEntry.analysis : DUMMY_ANALYSIS;
+  });
+
+  const [showAnalysis, setShowAnalysis] = useState(!!latestEntry);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState(null);
+
+  async function handleAnalyze() {
     if (!text.trim() || loading) return;
     setShowAnalysis(false);
     setLoading(true);
-    // Simulate Gemini latency for UI demo
-    setTimeout(() => {
-      setLoading(false);
+    setError(null);
+
+    try {
+      const result = await analyzeEntry(text, user);
+      setAnalysis(result);
       setShowAnalysis(true);
-    }, 1800);
+      addEntry(text, result);
+      // Clear composer after successful analysis so they can write their next entry
+      setText('');
+    } catch (err) {
+      console.error(err);
+      setError(err?.message || 'Failed to complete analysis. Please try again.');
+    } finally {
+      setLoading(false);
+    }
   }
 
   const wordCount = text.trim().split(/\s+/).filter(Boolean).length;
@@ -165,10 +189,10 @@ export default function JournalView() {
       <div className="flex items-start justify-between">
         <div>
           <h1 className="text-xl font-semibold text-text-primary">
-            Good afternoon, {DUMMY_USER.name} 👋
+            Good afternoon, {user?.name || 'Student'} 👋
           </h1>
           <p className="text-sm text-text-muted mt-0.5">
-            {DUMMY_USER.daysUntil} days until {DUMMY_USER.examType}
+            {user?.daysUntil || 48} days until {user?.examType || 'exams'}
           </p>
         </div>
         <div className="text-right flex-shrink-0">
@@ -236,11 +260,31 @@ export default function JournalView() {
         </div>
       )}
 
+      {/* Error state with retry option */}
+      {error && !loading && (
+        <div className="bg-bg-secondary border border-red-500/35 rounded-2xl p-5 space-y-3.5 animate-fade-in">
+          <div className="flex items-center gap-2 text-stress-high">
+            <span className="text-sm font-semibold">Analysis Failed</span>
+          </div>
+          <p className="text-sm text-text-muted leading-relaxed">
+            {error}
+          </p>
+          <button
+            onClick={handleAnalyze}
+            className="px-4 py-2 rounded-xl bg-red-500/10 text-stress-high border border-red-500/20
+                       text-sm font-semibold hover:bg-red-500/20 active:scale-95 transition-all"
+          >
+            Retry Analysis
+          </button>
+        </div>
+      )}
+
       {/* Analysis Card */}
-      {showAnalysis && !loading && (
-        <AnalysisCard analysis={DUMMY_ANALYSIS} />
+      {showAnalysis && !loading && analysis && !error && (
+        <AnalysisCard analysis={analysis} />
       )}
 
     </div>
   );
 }
+

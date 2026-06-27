@@ -1,10 +1,44 @@
-import { useState } from 'react';
+import { useState, useMemo } from 'react';
 import { Sparkles, PenLine, BarChart3, Flame } from 'lucide-react';
 import JournalView  from './components/JournalView.jsx';
 import InsightsView from './components/InsightsView.jsx';
+import { useStore } from './hooks/useStore.js';
+
+// Simple streak helper: count consecutive days starting from today/yesterday
+function getStreakDays(entries) {
+  if (!entries || entries.length === 0) return 0;
+  const dates = entries.map(e => new Date(e.createdAt).toDateString());
+  const uniqueDates = [...new Set(dates)].map(d => new Date(d));
+  
+  let streak = 0;
+  let checkDate = new Date(); // Start checking from today
+  checkDate.setHours(0,0,0,0);
+  
+  // If no entry today, check if there's an entry yesterday
+  const hasEntryToday = uniqueDates.some(d => d.getTime() === checkDate.getTime());
+  if (!hasEntryToday) {
+    checkDate.setDate(checkDate.getDate() - 1);
+    const hasEntryYesterday = uniqueDates.some(d => d.getTime() === checkDate.getTime());
+    if (!hasEntryYesterday) return 0; // Streak broken
+  }
+  
+  while (true) {
+    const hasEntry = uniqueDates.some(d => d.getTime() === checkDate.getTime());
+    if (hasEntry) {
+      streak++;
+      checkDate.setDate(checkDate.getDate() - 1); // Go back one day
+    } else {
+      break;
+    }
+  }
+  return streak;
+}
 
 export default function App() {
   const [activeTab, setActiveTab] = useState('journal');
+  const { entries, addEntry, user } = useStore();
+
+  const streakDays = useMemo(() => getStreakDays(entries), [entries]);
 
   return (
     <div className="min-h-screen bg-bg-primary">
@@ -46,7 +80,7 @@ export default function App() {
           {/* Streak badge */}
           <div className="flex-shrink-0 flex items-center gap-1.5">
             <Flame size={15} className="text-stress-mid" />
-            <span className="text-sm font-bold text-text-primary">7</span>
+            <span className="text-sm font-bold text-text-primary">{streakDays}</span>
             <span className="text-xs text-text-muted hidden sm:block">days</span>
           </div>
 
@@ -55,8 +89,12 @@ export default function App() {
 
       {/* ── Page Content ──────────────────────────────────────────────────── */}
       <main>
-        {activeTab === 'journal'   && <JournalView  />}
-        {activeTab === 'insights'  && <InsightsView />}
+        {activeTab === 'journal'   && (
+          <JournalView entries={entries} addEntry={addEntry} user={user} />
+        )}
+        {activeTab === 'insights'  && (
+          <InsightsView entries={entries} user={user} />
+        )}
       </main>
 
     </div>
@@ -81,3 +119,4 @@ function TabButton({ icon, label, active, onClick }) {
     </button>
   );
 }
+
