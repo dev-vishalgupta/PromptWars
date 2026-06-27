@@ -1,0 +1,96 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ── CSS Custom Properties ───────────────────────────────────────────────── */
+:root {
+  --bg:          #0D1117;
+  --surface:     #161B22;
+  --surface-2:   #21262D;
+  --border:      #30363D;
+  --border-focus:#2DD4BF;
+  --accent:      #2DD4BF;
+  --accent-dim:  #042F2E;
+  --success:     #34D399;
+  --warning:     #FBBF24;
+  --danger:      #F87171;
+  --text:        #E6EDF3;
+  --text-muted:  #8B949E;
+  --text-faint:  #484F58;
+
+  /* Emotion colors */
+  --c-anxiety:     #F87171;
+  --c-frustration: #FB923C;
+  --c-sadness:     #60A5FA;
+  --c-calm:        #34D399;
+  --c-hope:        #A78BFA;
+  --c-confidence:  #2DD4BF;
+  --c-exhaustion:  #8B949E;
+  --c-overwhelm:   #F472B6;
+}
+
+/* ── Base Reset ──────────────────────────────────────────────────────────── */
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  background-color: var(--bg);
+  color: var(--text);
+  font-family: 'Inter', system-ui, sans-serif;
+  font-size: 16px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* ── Scrollbar ───────────────────────────────────────────────────────────── */
+::-webkit-scrollbar        { width: 6px; }
+::-webkit-scrollbar-track  { background: var(--bg); }
+::-webkit-scrollbar-thumb  { background: var(--border); border-radius: 3px; }
+::-webkit-scrollbar-thumb:hover { background: var(--text-muted); }
+
+/* ── Focus visible ───────────────────────────────────────────────────────── */
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* ── Animations ──────────────────────────────────────────────────────────── */
+@keyframes slideUp {
+  from { transform: translateY(16px); opacity: 0; }
+  to   { transform: translateY(0);    opacity: 1; }
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+
+@keyframes pulse-soft {
+  0%, 100% { opacity: 1; }
+  50%       { opacity: 0.5; }
+}
+
+.animate-slide-up  { animation: slideUp  0.35s ease-out; }
+.animate-fade-in   { animation: fadeIn   0.2s  ease-out; }
+.animate-pulse-soft{ animation: pulse-soft 1.5s ease-in-out infinite; }
+
+/* ── Utility overrides ───────────────────────────────────────────────────── */
+/* Recharts tooltip dark theme fix */
+.recharts-tooltip-wrapper .recharts-default-tooltip {
+  background-color: var(--surface-2) !important;
+  border: 1px solid var(--border) !important;
+  border-radius: 8px !important;
+  color: var(--text) !important;
+}
+
+/* Textarea auto-resize feel */
+textarea {
+  resize: none;
+  field-sizing: content;
+}
